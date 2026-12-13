@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """日本語の文書から、AI の書き癖として指摘されやすい箇所を数えて示す。
 
+見るのは言葉と記法で、箇条書きか文章かのような文書の形は見ない。
+
 指摘は疑いで、直すかどうかは文脈で決める。終了コードは常に 0。
 """
 
@@ -9,7 +11,6 @@ from __future__ import annotations
 import argparse
 import json
 import re
-import statistics
 import sys
 import unicodedata
 from dataclasses import dataclass, field
@@ -367,25 +368,10 @@ def check(text: str, audience: str) -> tuple[list[Finding], dict[str, int]]:
                 f.append(Finding("同じ書き出しの3連続", seq[i - 2][0], f"{label}が「{seq[i][1][:6]}…」で続く", "文の順序や主語を入れ替える。体言止めや疑問形で崩さない"))
 
     if audience == "external":
-        lens = [len(p) for _, p in doc.paragraphs if len(p) >= 40]
-        if len(lens) >= 5:
-            cv = statistics.pstdev(lens) / statistics.mean(lens)
-            counts["段落の長さのばらつき×100"] = round(cv * 100)
-            if cv < 0.25:
-                f.append(Finding("段落の長さがそろっている", doc.paragraphs[0][0], f"変動係数 {cv:.2f}（{len(lens)}段落）", "話題を均等に割り振らず、関心のあるところを厚く書く"))
-        counts["箇条書きの行"] = len(doc.items)
-        body_chars = sum(len(s) for _, s in doc.body) or 1
-        if sum(len(s) for _, s in doc.items) / body_chars > 0.4:
-            f.append(Finding("箇条書きが多い", doc.items[0][0], f"{len(doc.items)}項目", "社外発信の本文は段落で書く"))
         marks = sum(s.count("→") + s.count("：") + s.count("（") for _, s in doc.paragraphs)
         counts["段落内の矢印・コロン・丸括弧"] = marks
         if marks >= 5:
             f.append(Finding("記号が多い", doc.paragraphs[0][0], f"{marks}か所", "文として組み込む。消して不自然になるなら残す"))
-    else:
-        prose = [(ln, p) for ln, p in doc.paragraphs if len(p) >= 200]
-        counts["200字を超える段落"] = len(prose)
-        for ln, p in prose[:3]:
-            f.append(Finding("長い段落", ln, f"{len(p)}字: {p[:25]}…", "論点が複数あるなら箇条に切り分ける。経緯や因果を文でつないでいるなら残す"))
 
     return sorted(f, key=lambda x: x.line), counts
 
