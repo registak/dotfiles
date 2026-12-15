@@ -4,7 +4,7 @@ lockfile = true
 lockfile_platforms = ["macos-arm64"]
 
 [bootstrap]
-dotfile_groups = ["zsh", "git", "vim", "starship", "ghostty", "mise", "claude", "glow"]
+dotfile_groups = ["zsh", "git", "vim", "starship", "ghostty", "mise", "claude", "glow", "cmux"]
 
 [tasks.bootstrap]
 description = "ローカル設定の雛形・Claude Code・VS Code 拡張を入れる"

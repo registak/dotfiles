@@ -62,6 +62,7 @@ cd ~/.dotfiles
 ├── mise/         .config/mise/config.toml, mise.lock
 ├── claude/       .claude/（CLAUDE.md, settings.json, rules/, statusline-command.sh）
 ├── glow/         Library/Preferences/glow/（glow 設定）
+├── cmux/         .config/cmux/cmux.json
 ├── vscode/       extensions.txt（リンク対象外、code CLI で管理）
 ├── docs/         ghostty / starship / eval-cache / tools ガイド
 ├── .gitconfig.local.example      個人情報（name / email）の雛形
