@@ -48,7 +48,6 @@ setopt hist_verify
 # Completion
 setopt always_to_end
 setopt auto_menu
-setopt auto_name_dirs
 setopt complete_in_word
 setopt magic_equal_subst
 setopt auto_param_slash
