@@ -31,5 +31,5 @@
     ]
   },
 
-  // cmux はこのファイルを主な設定として読む。~/.config/cmux/settings.json と Application Support 側は旧形式。
+  // ここに書いていない項目は、cmux の設定画面で保存した値が使われる。
 }
