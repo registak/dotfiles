@@ -179,7 +179,52 @@ fi
 [[ -f "${HOME}/.zshrc.local" ]] && source "${HOME}/.zshrc.local"
 
 # ============================================================
-# 10. External completions
+# 10. cmux
+# ============================================================
+if [[ -o interactive && -n "$CMUX_WORKSPACE_ID" ]] && (( $+commands[cmux] )); then
+  typeset -g _CMUX_WS_COLOR=""
+  typeset -g _CMUX_WS_PINNED=""
+
+  function _cmux_set_color() {
+    [[ "$1" == "$_CMUX_WS_COLOR" ]] && return
+    _CMUX_WS_COLOR="$1"
+    cmux workspace-action set-color "$1" &>/dev/null &!
+  }
+
+  function _cmux_color_by_dir() {
+    if [[ "$PWD/" == "$HOME/ghq/github.com/registak/hr-claude/"* && -z "$_CMUX_WS_PINNED" ]]; then
+      _CMUX_WS_PINNED=1
+      cmux workspace-action pin &>/dev/null &!
+    fi
+    case "$PWD/" in
+      "$HOME/konoha/"*) _cmux_set_color Green ;;
+      *) _cmux_set_color Blue ;;
+    esac
+  }
+
+  autoload -Uz add-zsh-hook
+  add-zsh-hook chpwd _cmux_color_by_dir
+  _cmux_color_by_dir
+
+  # claude remote-control の実行中だけ、ワークスペースを紫にしてピン留めする。
+  function claude() {
+    if [[ "$1" != remote-control ]]; then
+      command claude "$@"
+      return
+    fi
+    _cmux_set_color Purple
+    cmux workspace-action pin &>/dev/null
+    command claude "$@"
+    local rc=$?
+    cmux workspace-action unpin &>/dev/null
+    _CMUX_WS_COLOR=""
+    _cmux_color_by_dir
+    return $rc
+  }
+fi
+
+# ============================================================
+# 11. External completions
 # ============================================================
 # gcloud
 if [[ -f '/opt/homebrew/share/google-cloud-sdk/completion.zsh.inc' ]]; then
@@ -191,7 +236,7 @@ fi
 
 
 # ============================================================
-# 11. Starship (キャッシュ化、must be last)
+# 12. Starship (キャッシュ化、must be last)
 # ============================================================
 if (( $+commands[starship] )); then
   _starship_cache="$HOME/.cache/zsh/starship-init.zsh"
