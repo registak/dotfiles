@@ -35,9 +35,9 @@
 - 外部システム（Notion・Sheets・Slack 等）への書き込み・送信は dry-run → 差分提示 → 承認 → 実行 → 再検証の順で行う。承認済みのデータを上書きしない
 - ユーザーに見せるHTML・PDF・画像・動画を作ったら、cmux の中（環境変数 `CMUX_WORKSPACE_ID` がある）では `cmux open <絶対パス>` で開く。途中の生成物やテスト用のファイルは開かない
 - Git 管理下のファイルを変更したら、cmux の中では報告の前に差分ビューアを1回開き、自分のターミナルの下へ移す
-  - 未コミットの変更は `cmux diff --unstaged --repo <リポジトリ> --no-focus`
-  - コミット済みの変更は `cmux diff --branch --base <変更前のコミット> --repo <リポジトリ> --no-focus`
-  - 差分をパイプやファイルで渡す形は cmux 0.65.2 で失敗するので使わない
+  - 未コミットの変更は `cmux diff --unstaged --repo <リポジトリ>`
+  - コミット済みの変更は `cmux diff --branch --base <変更前のコミット> --repo <リポジトリ>`
+  - cmux 0.65.2 では、差分をパイプやファイルで渡す形と `--no-focus` が失敗するので使わない
   - 下へ移す手順は `cmux move-surface <差分のsurface> --pane <自分のペイン> --focus false` → `cmux split-off --surface <差分のsurface> down` → `cmux focus-pane --pane <自分のペイン>`。差分のsurfaceは `cmux diff` の出力、自分のペインは `cmux identify` の `caller.pane_ref` で分かる
   - 同じセッションで前に開いた差分タブが残っていれば、`cmux close-surface` で閉じてから開く
 
