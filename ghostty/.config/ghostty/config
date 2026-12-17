@@ -1,7 +1,11 @@
 # Font（Brewfile の font-jetbrains-mono-nerd-font と一致）
 font-family = "JetBrainsMono Nerd Font"
+# 2つ目は日本語用。指定しないと自動選択になり、韓国語用の明朝体などが使われることがある
+font-family = "BIZ UDGothic"
 font-family-bold = "JetBrainsMono Nerd Font"
+font-family-bold = "BIZ UDGothic"
 font-family-italic = "JetBrainsMono Nerd Font"
+font-family-italic = "BIZ UDGothic"
 font-size = 14
 font-feature = "calt"
 font-feature = "liga"
