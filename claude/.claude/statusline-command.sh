@@ -124,6 +124,19 @@ if [[ -n "$git_branch" ]]; then
 fi
 
 # ---------------------------------------------------------------------------
+# Other worktrees of the same repository (hidden when there are none)
+# ---------------------------------------------------------------------------
+worktree_display=""
+if [[ -n "$cwd" ]]; then
+    # フォルダを手で消した worktree は prunable として一覧に残るので数えない。
+    worktree_count=$(git -C "$cwd" worktree list --porcelain 2>/dev/null \
+        | awk 'BEGIN { RS = "" } !/\n(bare|prunable)/ { n++ } END { print n + 0 }')
+    if (( worktree_count > 1 )); then
+        worktree_display="${C_MAUVE}worktree: $(( worktree_count - 1 ))${C_RESET}"
+    fi
+fi
+
+# ---------------------------------------------------------------------------
 # Vim mode (if vim mode is active)
 # ---------------------------------------------------------------------------
 vim_mode=$(echo "$input" | jq -r '.vim.mode // empty')
@@ -202,7 +215,7 @@ fi
 # Build status line (up to 4 rows)
 # Row 1: account | model | ctx
 # Row 2: 5h | 7d  (only when rate limits are available)
-# Row 3: cwd [branch] [vim mode]
+# Row 3: cwd [branch] [other worktrees] [vim mode]
 # Row 4: resume
 # ---------------------------------------------------------------------------
 join_parts() {
@@ -227,6 +240,7 @@ row2_parts=()
 row3_parts=()
 [[ -n "$cwd_display" ]]       && row3_parts+=("$cwd_display")
 [[ -n "$branch_display" ]]    && row3_parts+=("$branch_display")
+[[ -n "$worktree_display" ]]  && row3_parts+=("$worktree_display")
 [[ -n "$vim_display" ]]       && row3_parts+=("$vim_display")
 
 row1=$(join_parts "${row1_parts[@]}")
