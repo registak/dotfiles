@@ -162,7 +162,8 @@ if [[ -n "$five_pct" ]]; then
     five_empty="${five_raw##*|}"
     five_int=$(printf '%.0f' "$five_pct")
     reset_part=""
-    if [[ -n "$five_resets" ]]; then
+    # 数字以外を算術式に渡すと、bash が中身を式として評価してコマンドまで実行する。
+    if [[ "$five_resets" =~ ^[0-9]+$ ]]; then
         now=$(date +%s)
         remaining_sec=$(( five_resets - now ))
         if (( remaining_sec > 0 )); then
