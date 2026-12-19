@@ -13,7 +13,10 @@ import { basename, dirname, extname, join, resolve } from "node:path";
 
 const SCRIPT_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"]);
 const JS_EXTENSIONS = new Set([".js", ".jsx", ".mjs", ".cjs"]);
-const HASH_EXTENSIONS = new Set([".sh", ".bash", ".zsh", ".yml", ".yaml", ".toml", ".py", ".rb"]);
+const SHELL_EXTENSIONS = new Set([".sh", ".bash", ".zsh"]);
+const TRIPLE_QUOTE_EXTENSIONS = new Set([".py", ".toml"]);
+const YAML_EXTENSIONS = new Set([".yml", ".yaml"]);
+const HASH_EXTENSIONS = new Set([...SHELL_EXTENSIONS, ...TRIPLE_QUOTE_EXTENSIONS, ...YAML_EXTENSIONS, ".rb"]);
 const HASH_NAMES = /^(Dockerfile(\..+)?|\.env(\..+)?|\.gitignore|\.dockerignore|\.npmrc|\.nvmrc|Makefile)$/;
 
 const DIRECTIVE =
@@ -97,23 +100,142 @@ function scriptComments(text, file) {
   return [...found].map(([pos, end]) => ({ pos, end })).sort((a, b) => a.pos - b.pos);
 }
 
+// 文字列と url() と SCSS の // 行も一緒に拾い、その中の /* */ をコメントとして読まない。
+const CSS_TOKEN = /"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'|url\([^)]*\)|\/\/.*|\/\*[\s\S]*?\*\//g;
+
 function cssComments(text) {
   const ranges = [];
-  for (const match of text.matchAll(/\/\*[\s\S]*?\*\//g)) {
-    ranges.push({ pos: match.index, end: match.index + match[0].length });
+  for (const match of text.matchAll(CSS_TOKEN)) {
+    if (match[0].startsWith("/*")) ranges.push({ pos: match.index, end: match.index + match[0].length });
   }
   return ranges;
 }
 
+// 以下の3つは複数行の文字列の中にある行に true を立てる。構文解析ではなく近似で、取りこぼす書き方がある。
+
+const SHELL_STRING_CONTEXTS = new Set(["'", "$'", '"', "{"]);
+
+// stack は開いている引用符と $( ) と ${ } の入れ子。$( ) の中はコードとして読み直す。
+function shellStringLines(lines) {
+  const stack = [];
+  const pending = [];
+  let heredoc = null;
+  return lines.map((line) => {
+    if (heredoc !== null) {
+      if ((heredoc.stripTabs ? line.replace(/^\t+/, "") : line) === heredoc.word) heredoc = pending.shift() ?? null;
+      return true;
+    }
+    const inside = SHELL_STRING_CONTEXTS.has(stack.at(-1));
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      const top = stack.at(-1);
+      if (top === "'") {
+        if (ch === "'") stack.pop();
+      } else if (ch === "\\") {
+        i++;
+      } else if (top === "$'") {
+        if (ch === "'") stack.pop();
+      } else if (ch === "$" && (line[i + 1] === "(" || line[i + 1] === "{")) {
+        stack.push(line[++i]);
+      } else if (ch === "`") {
+        if (top === "`") stack.pop();
+        else stack.push("`");
+      } else if (ch === '"') {
+        if (top === '"') stack.pop();
+        else stack.push('"');
+      } else if (top === '"') {
+        continue;
+      } else if (top === "{") {
+        if (ch === "}") stack.pop();
+        else if (ch === "'" && !stack.includes('"')) stack.push("'");
+      } else if (ch === "'") {
+        stack.push(line[i - 1] === "$" ? "$'" : "'");
+      } else if (ch === "(" && top === "(") {
+        stack.push("(");
+      } else if (ch === ")" && top === "(") {
+        stack.pop();
+      } else if (ch === "#" && (i === 0 || /[\s;&|]/.test(line[i - 1]))) {
+        break;
+      } else if (line.startsWith("<<", i) && line[i - 1] !== "<" && !/\(\((?!.*\)\))/.test(line.slice(0, i))) {
+        const opener = /^<<(-?)[ \t]*(?:(["'])(.+?)\2|\\?([^\s;&|<>()"']+))/.exec(line.slice(i));
+        if (opener) {
+          pending.push({ word: opener[3] ?? opener[4], stripTabs: opener[1] === "-" });
+          i += opener[0].length - 1;
+        }
+      }
+    }
+    heredoc = pending.shift() ?? null;
+    return inside;
+  });
+}
+
+function tripleQuoteLines(lines) {
+  let open = null;
+  return lines.map((line) => {
+    const inside = open !== null;
+    let single = null;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (ch === "\\") {
+        i++;
+      } else if (open !== null) {
+        if (line.startsWith(open, i)) {
+          open = null;
+          i += 2;
+        }
+      } else if (single !== null) {
+        if (ch === single) single = null;
+      } else if (ch === "#") {
+        break;
+      } else if (ch === '"' || ch === "'") {
+        if (line.startsWith(ch.repeat(3), i)) {
+          open = ch.repeat(3);
+          i += 2;
+        } else single = ch;
+      }
+    }
+    return inside;
+  });
+}
+
+function yamlBlockLines(lines) {
+  let parent = null;
+  let content = null;
+  return lines.map((line) => {
+    const indent = line.search(/\S/);
+    if (parent !== null) {
+      if (indent === -1) return true;
+      if (content === null && indent > parent) content = indent;
+      if (content !== null && indent >= content) return true;
+      parent = null;
+    }
+    if (line[indent] !== "#" && /(?:^\s*|:\s+|-\s+)[|>][+-]?\d?[+-]?\s*(?:#.*)?$/.test(line)) {
+      parent = indent;
+      content = null;
+    }
+    return false;
+  });
+}
+
+function stringLines(lines, file) {
+  const ext = extname(file);
+  if (SHELL_EXTENSIONS.has(ext)) return shellStringLines(lines);
+  if (TRIPLE_QUOTE_EXTENSIONS.has(ext)) return tripleQuoteLines(lines);
+  if (YAML_EXTENSIONS.has(ext)) return yamlBlockLines(lines);
+  return lines.map(() => false);
+}
+
 // 行末の # はシェルや YAML の文字列と見分けられないので、行全体がコメントの行だけを数える。
-function hashComments(text) {
+function hashComments(text, file) {
   const ranges = [];
+  const lines = text.split("\n");
+  const inString = stringLines(lines, file);
   let pos = 0;
-  for (const line of text.split("\n")) {
+  lines.forEach((line, i) => {
     const indent = line.match(/^\s*/)[0].length;
-    if (line[indent] === "#") ranges.push({ pos: pos + indent, end: pos + line.length });
+    if (line[indent] === "#" && !inString[i]) ranges.push({ pos: pos + indent, end: pos + line.length });
     pos += line.length + 1;
-  }
+  });
   return ranges;
 }
 
@@ -121,7 +243,7 @@ function commentsOf(text, file) {
   const kind = fileKind(file);
   if (kind === "script") return scriptComments(text, file);
   if (kind === "css") return cssComments(text);
-  if (kind === "hash") return hashComments(text);
+  if (kind === "hash") return hashComments(text, file);
   return null;
 }
 
