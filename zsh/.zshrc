@@ -34,6 +34,8 @@ setopt extended_glob
 
 # Keybinding
 setopt noflowcontrol
+# EDITOR=vim を引き継いだ子シェルは vi のキー操作で始まる
+bindkey -e
 
 # History (share_history implies append/inc_append)
 setopt extended_history
@@ -70,6 +72,9 @@ HISTFILE=~/.zsh_history
 # ============================================================
 # 5. Completion
 # ============================================================
+# Homebrew が入れた補完は macOS 標準の zsh の fpath に入っていない
+fpath=(/opt/homebrew/share/zsh/site-functions $fpath)
+
 autoload -Uz compinit
 # compinit を24時間キャッシュ
 if [[ -n ~/.zcompdump(#qN.mh+24) ]]; then

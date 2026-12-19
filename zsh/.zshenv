@@ -1,6 +1,11 @@
 export LANG=ja_JP.UTF-8
 typeset -U PATH path
 
+# 子シェルで PATH を並べ直すと、親が先頭に置いた venv が mise の shim より後ろへ回る
+# ここから下は子シェルで実行されないので、export するものだけを置く
+[[ -n "$ZSHENV_LOADED" ]] && return
+export ZSHENV_LOADED=1
+
 # Homebrew (eval 不要、直接展開で高速)
 export HOMEBREW_PREFIX="/opt/homebrew"
 export HOMEBREW_CELLAR="/opt/homebrew/Cellar"
