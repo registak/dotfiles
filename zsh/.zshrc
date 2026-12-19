@@ -72,6 +72,9 @@ HISTFILE=~/.zsh_history
 # ============================================================
 # 5. Completion
 # ============================================================
+# Homebrew が入れた補完は macOS 標準の zsh の fpath に入っていない
+fpath=(/opt/homebrew/share/zsh/site-functions $fpath)
+
 autoload -Uz compinit
 # compinit を24時間キャッシュ
 if [[ -n ~/.zcompdump(#qN.mh+24) ]]; then
