@@ -5,19 +5,20 @@ input=$(cat)
 
 # ---------------------------------------------------------------------------
 # ANSI color codes (catppuccin mocha palette to match Starship theme)
+# 出力時に %b で解釈すると cwd の中のバックスラッシュまで解釈されるので、ここで実バイトにする。
 # ---------------------------------------------------------------------------
-C_RESET='\033[0m'
-C_DIM='\033[2m'
+C_RESET=$'\033[0m'
+C_DIM=$'\033[2m'
 # catppuccin mocha: green=#a6e3a1, yellow=#f9e2af, red=#f38ba8
 # peach=#fab387, blue=#89b4fa, lavender=#b4befe, mauve=#cba6f7, teal=#94e2d5
-C_GREEN='\033[38;2;166;227;161m'    # green
-C_YELLOW='\033[38;2;249;226;175m'   # yellow
-C_RED='\033[38;2;243;139;168m'      # red
-C_PEACH='\033[38;2;250;179;135m'    # peach (directory / cwd)
-C_BLUE='\033[38;2;137;180;250m'     # blue (git branch)
-C_MAUVE='\033[38;2;203;166;247m'    # mauve (git status)
-C_LAVENDER='\033[38;2;180;190;254m' # lavender (model)
-C_TEAL='\033[38;2;148;226;213m'     # teal (accents)
+C_GREEN=$'\033[38;2;166;227;161m'    # green
+C_YELLOW=$'\033[38;2;249;226;175m'   # yellow
+C_RED=$'\033[38;2;243;139;168m'      # red
+C_PEACH=$'\033[38;2;250;179;135m'    # peach (directory / cwd)
+C_BLUE=$'\033[38;2;137;180;250m'     # blue (git branch)
+C_MAUVE=$'\033[38;2;203;166;247m'    # mauve (git status)
+C_LAVENDER=$'\033[38;2;180;190;254m' # lavender (model)
+C_TEAL=$'\033[38;2;148;226;213m'     # teal (accents)
 
 # ---------------------------------------------------------------------------
 # Color picker: green < 50%, yellow 50-80%, red > 80%
@@ -248,7 +249,7 @@ row1=$(join_parts "${row1_parts[@]}")
 row2=$(join_parts "${row2_parts[@]}")
 row3=$(join_parts "${row3_parts[@]}")
 
-[[ -n "$row1" ]] && printf "%b\n" "$row1"
-[[ -n "$row2" ]] && printf "%b\n" "$row2"
-[[ -n "$row3" ]] && printf "%b\n" "$row3"
-[[ -n "$resume_display" ]] && printf "%b\n" "$resume_display"
+[[ -n "$row1" ]] && printf '%s\n' "$row1"
+[[ -n "$row2" ]] && printf '%s\n' "$row2"
+[[ -n "$row3" ]] && printf '%s\n' "$row3"
+[[ -n "$resume_display" ]] && printf '%s\n' "$resume_display"
