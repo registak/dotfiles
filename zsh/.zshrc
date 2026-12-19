@@ -124,14 +124,15 @@ source <(fzf --zsh)
 
 # Ctrl+G: git add 対象を fzf で選択（差分プレビュー付き）
 function fzf-git-add() {
-  local selected=$(git status --porcelain | \
-    fzf --multi --preview 'git diff --color=always {2}' | \
-    awk '{print $NF}')
-  if [[ -n "$selected" ]]; then
-    BUFFER="git add $(echo "$selected" | tr '\n' ' ')"
-    CURSOR=$#BUFFER
+  local -a selected
+  selected=(${(0)"$(git status --porcelain -z --no-renames | \
+    fzf --read0 --print0 --multi --preview 'git diff --color=always -- {2..}')"})
+  if (( $#selected )); then
+    BUFFER="git add -- ${(j: :)${(@q-)selected#???}}"
+    zle accept-line
+  else
+    zle reset-prompt
   fi
-  zle accept-line
 }
 zle -N fzf-git-add
 bindkey '^g' fzf-git-add
