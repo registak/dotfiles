@@ -139,7 +139,7 @@ bindkey '^g' fzf-git-add
 
 # Ctrl+S: ssh (fzf で選択)
 function fzf-ssh() {
-  local res=$(grep "^Host " ~/.ssh/config | grep -v '*' | cut -b 6- | fzf)
+  local res=$(grep "^Host " ~/.ssh/config | grep -v '*' | cut -b 6- | tr -s ' ' '\n' | fzf)
   if [[ -n "$res" ]]; then
     BUFFER="ssh $res"
     zle accept-line
