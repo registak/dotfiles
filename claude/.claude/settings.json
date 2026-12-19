@@ -18,8 +18,11 @@
       "mcp__slack__slack_read_canvas"
     ],
     "deny": [
-      "Read(./.env)",
-      "Read(./.env.*)"
+      "Read(.env)",
+      "Read(.env.*)",
+      "Read(~/.ssh/**)",
+      "Read(~/.aws/**)",
+      "Read(~/.config/gcloud/**)"
     ],
     "defaultMode": "auto"
   },
