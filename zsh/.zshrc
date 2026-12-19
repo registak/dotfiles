@@ -34,6 +34,8 @@ setopt extended_glob
 
 # Keybinding
 setopt noflowcontrol
+# EDITOR=vim を引き継いだ子シェルは vi のキー操作で始まる
+bindkey -e
 
 # History (share_history implies append/inc_append)
 setopt extended_history
