@@ -35,7 +35,7 @@ cd ~/.dotfiles
 
 セットアップ完了後にやること:
 
-- `~/.gitconfig.local` を編集して `name` / `email` を自分の情報に置き換える
+- `~/.gitconfig.local` の `name` / `email` のコメントを外して自分の情報を入れる（入れるまで `git commit` は止まる）
 - `claude` を起動して `/login` で認証
 
 ### リンク先に同名ファイルがあるとき
